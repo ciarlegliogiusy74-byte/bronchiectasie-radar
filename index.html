@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -5,31 +7,52 @@
 
     <style>
         body {
-            font-size: 20px;
+            font-size: 24px;
             font-family: Arial;
         }
 
         h1 {
-            font-size: 34px;
+            font-size: 40px;
         }
 
         label {
-            font-size: 22px;
+            font-size: 26px;
             font-weight: bold;
         }
 
-        input, select, button {
-            font-size: 18px;
-            padding: 6px;
-            margin-bottom: 10px;
+        input, select {
+            font-size: 22px;
+            padding: 8px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            font-size: 26px;
+            padding: 12px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+
+        #calcolaBtn {
+            background-color: red;
+            color: white;
+            font-weight: bold;
+            border-radius: 10px;
+        }
+
+        #reportBtn {
+            background-color: blue;
+            color: white;
+            border-radius: 10px;
         }
 
         h2 {
-            font-size: 28px;
+            font-size: 32px;
         }
 
         #consiglio {
-            font-size: 20px;
+            font-size: 24px;
+            font-weight: bold;
         }
     </style>
 </head>
@@ -41,8 +64,13 @@
 <label>Tosse (1-5):</label>
 <input type="number" id="tosse" min="1" max="5"><br><br>
 
-<label>Dispnea (MRC 1-5):</label>
-<input type="number" id="mrc" min="1" max="5"><br><br>
+<label>Dispnea:</label>
+<select id="mrc">
+    <option value="1">Nessuna</option>
+    <option value="2">Per sforzi lievi</option>
+    <option value="3">Per sforzi intensi</option>
+    <option value="4">A riposo</option>
+</select><br><br>
 
 <label>Fatica (1-5):</label>
 <input type="number" id="fatica" min="1" max="5"><br><br>
@@ -64,8 +92,9 @@
 <label>Temperatura:</label>
 <input type="number" id="febbre" step="0.1"><br><br>
 
-<button onclick="calcola()">Calcola rischio</button>
+<button id="calcolaBtn" onclick="calcola()">⚠️ CALCOLA RISCHIO</button>
 <button onclick="mostraStorico()">Mostra andamento</button>
+<button id="reportBtn" onclick="scaricaReport()">📄 CREA REPORT</button>
 
 <h2 id="risultato"></h2>
 <p id="consiglio"></p>
@@ -86,46 +115,45 @@ function calcola() {
     let colore = "green";
     let messaggio = "";
 
-    // BMI
-    let bmi = peso / ((altezza / 100) * (altezza / 100));
-    bmi = bmi.toFixed(1);
+    let bmi = "N/D";
+    if (peso && altezza) {
+        bmi = (peso / ((altezza / 100) * (altezza / 100))).toFixed(1);
+    }
 
-    // 🚨 SANGUE
     if (espettorato === "sangue") {
         rischio = "ALTO";
         colore = "red";
         messaggio = "🚨 Emottisi. Accesso urgente in Pronto Soccorso.";
     }
 
-    // 🚨 DISPNEA GRAVE
     else if (mrc >= 4) {
         rischio = "ALTO";
         colore = "red";
-        messaggio = "⚠️ Dispnea severa. Valutazione urgente.";
+        messaggio = "⚠️ Dispnea a riposo.";
     }
 
-    // ⚠️ FATICA ALTA → rischio infezione
     else if (fatica >= 4) {
         rischio = "MEDIO-ALTO";
         colore = "orange";
-        messaggio = "⚠️ Fatica elevata: possibile aumento rischio infezione. Monitorare attentamente.";
+        messaggio = "⚠️ Fatica elevata.";
     }
 
-    // 🟠 RISCHIO MEDIO
     else if (tosse >= 3 || espettorato === "giallo" || espettorato === "verde") {
         rischio = "MEDIO";
         colore = "orange";
-        messaggio = "⚠️ Segni di possibile riacutizzazione.";
+        messaggio = "⚠️ Possibile riacutizzazione.";
     }
 
-    // 🟢 STABILE
     else {
         messaggio = "✅ Situazione stabile.";
     }
 
-    // 🍽️ BMI ALERT
-    if (bmi < 20) {
-        messaggio += " ⚠️ BMI basso (" + bmi + "): consigliata valutazione nutrizionista.";
+    if (rischio !== "BASSO") {
+        messaggio += " ➜ Aumenta fisioterapia, fai esame dell’espettorato oltre a valutazione medica.";
+    }
+
+    if (bmi !== "N/D" && bmi < 20) {
+        messaggio += " ⚠️ BMI basso (" + bmi + ").";
         if (rischio === "BASSO") {
             rischio = "MEDIO";
             colore = "orange";
@@ -144,16 +172,7 @@ function salvaDati(tosse, mrc, fatica, espettorato, febbre, rischio, bmi) {
     let oggi = new Date().toLocaleDateString();
     let dati = JSON.parse(localStorage.getItem("dati")) || [];
 
-    dati.push({
-        data: oggi,
-        tosse,
-        mrc,
-        fatica,
-        espettorato,
-        febbre,
-        rischio,
-        bmi
-    });
+    dati.push({data: oggi, tosse, mrc, fatica, espettorato, febbre, rischio, bmi});
 
     localStorage.setItem("dati", JSON.stringify(dati));
 }
@@ -165,7 +184,7 @@ function mostraStorico() {
     dati.forEach(d => {
         testo += d.data +
         " | Tosse: " + d.tosse +
-        " | MRC: " + d.mrc +
+        " | Dispnea: " + d.mrc +
         " | Fatica: " + d.fatica +
         " | BMI: " + d.bmi +
         " | Rischio: " + d.rischio + "\n";
@@ -173,30 +192,35 @@ function mostraStorico() {
 
     document.getElementById("storico").innerText = testo;
 }
-</script>
 
-</body>
-
-</html>
-<button onclick="scaricaReport()">Scarica report</button>
-
-<script>
 function scaricaReport() {
+
+    let oggi = new Date().toLocaleDateString();
+
     let testo =
-        "Exacerbation Radar Report\n\n" +
+        "===== EXACERBATION RADAR REPORT =====\n\n" +
+        "Data: " + oggi + "\n\n" +
         "Tosse: " + document.getElementById("tosse").value + "\n" +
-        "MRC: " + document.getElementById("mrc").value + "\n" +
+        "Dispnea: " + document.getElementById("mrc").options[document.getElementById("mrc").selectedIndex].text + "\n" +
         "Fatica: " + document.getElementById("fatica").value + "\n" +
-        "BMI: calcolato\n" +
+        "Peso: " + document.getElementById("peso").value + " kg\n" +
+        "Altezza: " + document.getElementById("altezza").value + " cm\n" +
         "Espettorato: " + document.getElementById("espettorato").value + "\n" +
-        "Temperatura: " + document.getElementById("febbre").value;
+        "Temperatura: " + document.getElementById("febbre").value + " °C\n\n" +
+        document.getElementById("risultato").innerText + "\n\n" +
+        "Consiglio:\n" + document.getElementById("consiglio").innerText + "\n\n" +
+        "====================================";
 
     let blob = new Blob([testo], { type: "text/plain" });
     let url = URL.createObjectURL(blob);
 
     let a = document.createElement("a");
     a.href = url;
-    a.download = "report_paziente.txt";
+    a.download = "report_" + oggi.replace(/\//g, "-") + ".txt";
     a.click();
 }
 </script>
+
+</body>
+</html>
+`
