@@ -176,4 +176,27 @@ function mostraStorico() {
 </script>
 
 </body>
+
 </html>
+<button onclick="scaricaReport()">Scarica report</button>
+
+<script>
+function scaricaReport() {
+    let testo =
+        "Exacerbation Radar Report\n\n" +
+        "Tosse: " + document.getElementById("tosse").value + "\n" +
+        "MRC: " + document.getElementById("mrc").value + "\n" +
+        "Fatica: " + document.getElementById("fatica").value + "\n" +
+        "BMI: calcolato\n" +
+        "Espettorato: " + document.getElementById("espettorato").value + "\n" +
+        "Temperatura: " + document.getElementById("febbre").value;
+
+    let blob = new Blob([testo], { type: "text/plain" });
+    let url = URL.createObjectURL(blob);
+
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = "report_paziente.txt";
+    a.click();
+}
+</script>
